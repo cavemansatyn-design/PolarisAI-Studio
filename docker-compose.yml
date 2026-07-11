@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/datasets:/app/datasets
+      - ./backend/models:/app/models
+      - ./backend/experiments:/app/experiments
+      - ./backend/reports:/app/reports
+      - ./backend/logs:/app/logs
+      - polaris-db:/app/data
+    environment:
+      - POLARIS_ENV=development
+      - POLARIS_DATABASE_URL=sqlite:////app/data/polaris.db
+      - POLARIS_CORS_ORIGINS=http://localhost:3000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  polaris-db:
